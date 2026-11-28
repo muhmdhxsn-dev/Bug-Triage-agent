@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Bug Triage Agent</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-light: #f6f8fa;
+      --bg-dark: #0d1117;
+      --surface-light: #ffffff;
+      --surface-dark: #161b22;
+      --surface-muted-light: #f0f3f6;
+      --surface-muted-dark: #21262d;
+      --border-light: #d0d7de;
+      --border-dark: #30363d;
+      --text-light: #1f2328;
+      --text-dark: #e6edf3;
+      --text-muted-light: #59636e;
+      --text-muted-dark: #8b949e;
+      --accent-light: #0969da;
+      --accent-dark: #4493f8;
+      --accent-text-light: #ffffff;
+      --accent-text-dark: #0d1117;
+      --note-bg-light: #fff8c5;
+      --note-bg-dark: #3b2e00;
+      --note-border-light: #d4a72c;
+      --note-border-dark: #9e6a03;
+      --info-bg-light: #ddf4ff;
+      --info-bg-dark: #132a46;
+      --info-border-light: #54aeff;
+      --info-border-dark: #388bfd;
+      --error-bg-light: #ffebe9;
+      --error-bg-dark: #3b1219;
+      --error-border-light: #ff8182;
+      --error-border-dark: #f85149;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-muted: var(--surface-muted-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --text-muted: var(--text-muted-light);
+      --accent: var(--accent-light);
+      --accent-text: var(--accent-text-light);
+      --note-bg: var(--note-bg-light);
+      --note-border: var(--note-border-light);
+      --info-bg: var(--info-bg-light);
+      --info-border: var(--info-border-light);
+      --error-bg: var(--error-bg-light);
+      --error-border: var(--error-border-light);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-muted: var(--surface-muted-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --text-muted: var(--text-muted-dark);
+        --accent: var(--accent-dark);
+        --accent-text: var(--accent-text-dark);
+        --note-bg: var(--note-bg-dark);
+        --note-border: var(--note-border-dark);
+        --info-bg: var(--info-bg-dark);
+        --info-border: var(--info-border-dark);
+        --error-bg: var(--error-bg-dark);
+        --error-border: var(--error-border-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-muted: light-dark(var(--surface-muted-light), var(--surface-muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-text: light-dark(var(--accent-text-light), var(--accent-text-dark));
+        --note-bg: light-dark(var(--note-bg-light), var(--note-bg-dark));
+        --note-border: light-dark(var(--note-border-light), var(--note-border-dark));
+        --info-bg: light-dark(var(--info-bg-light), var(--info-bg-dark));
+        --info-border: light-dark(var(--info-border-light), var(--info-border-dark));
+        --error-bg: light-dark(var(--error-bg-light), var(--error-bg-dark));
+        --error-border: light-dark(var(--error-border-light), var(--error-border-dark));
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.75rem;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    .panel {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .examples-label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .examples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .example-btn {
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.4rem 0.75rem;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--surface-muted);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .example-btn:hover {
+      border-color: var(--accent);
+    }
+
+    label[for="description"] {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 0.75rem;
+      font: inherit;
+      font-size: max(1rem, 1em);
+      color: var(--text);
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      resize: vertical;
+      margin-bottom: 0.75rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .submit-btn {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      font-weight: 600;
+      padding: 0.65rem 1.25rem;
+      min-height: 44px;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--accent);
+      color: var(--accent-text);
+      cursor: pointer;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .char-count {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .status-box {
+      padding: 0.9rem 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      margin-bottom: 1.25rem;
+    }
+
+    .status-box.info {
+      background-color: var(--info-bg);
+      border-color: var(--info-border);
+    }
+
+    .status-box.error {
+      background-color: var(--error-bg);
+      border-color: var(--error-border);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.3;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .severity-low {
+      background-color: #dafbe1;
+      color: #116329;
+    }
+
+    .severity-medium {
+      background-color: #fff8c5;
+      color: #7d4e00;
+    }
+
+    .severity-high {
+      background-color: #ffebe9;
+      color: #a40e26;
+    }
+
+    .severity-critical {
+      background-color: #cf222e;
+      color: #ffffff;
+    }
+
+    .severity-unknown {
+      background-color: #eaeef2;
+      color: #424a53;
+    }
+
+    .team-badge {
+      background-color: var(--info-bg);
+      border: 1px solid var(--info-border);
+      color: var(--text);
+    }
+
+    .section {
+      margin-bottom: 1rem;
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin: 0 0 0.3rem;
+    }
+
+    .section p {
+      margin: 0;
+    }
+
+    .section ol,
+    .section ul {
+      margin: 0.25rem 0 0;
+      padding-left: 1.35rem;
+    }
+
+    .section li + li {
+      margin-top: 0.25rem;
+    }
+
+    .team-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .review-note {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      background-color: var(--note-bg);
+      border: 1px solid var(--note-border);
+      font-weight: 500;
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 520px) {
+      .panel {
+        padding: 1rem;
+      }
+
+      .submit-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Bug Triage Agent</h1>
+      <p class="subtitle">Turn a messy bug description into a structured report and route it to the right team.</p>
+    </header>
+
+    <section class="panel" aria-label="Bug submission">
+      <span class="examples-label">Try an example:</span>
+      <div class="examples">
+        <button type="button" class="example-btn" data-example="app crashes when i click save">Vague crash</button>
+        <button type="button" class="example-btn" data-example="On Windows 11, Chrome 120, I open the settings page, change my email, and click Save. The page freezes for 10 seconds and then shows a blank white screen. I expected a Saved message.">Windows 11 / Chrome 120 settings</button>
+        <button type="button" class="example-btn" data-example="after I save my profile, the new phone number is gone when I reload the page">Phone number disappears</button>
+        <button type="button" class="example-btn" data-example="hello">Non-bug (&ldquo;hello&rdquo;)</button>
+      </div>
+
+      <form id="triage-form">
+        <label for="description">Bug description</label>
+        <textarea
+          id="description"
+          name="description"
+          maxlength="2000"
+          placeholder="Describe what happened, what you expected, and any browser or OS details..."
+        ></textarea>
+        <div class="actions">
+          <button type="submit" id="submit-btn" class="submit-btn">Triage this bug</button>
+          <span id="char-count" class="char-count">0 / 2000</span>
+        </div>
+      </form>
+    </section>
+
+    <div id="output" aria-live="polite"></div>
+
+    <footer>Built with LangGraph and Gemini. Your input is not stored.</footer>
+  </main>
+
+  <script>
+    const form = document.getElementById("triage-form");
+    const textarea = document.getElementById("description");
+    const submitBtn = document.getElementById("submit-btn");
+    const charCount = document.getElementById("char-count");
+    const output = document.getElementById("output");
+    const exampleButtons = document.querySelectorAll(".example-btn");
+
+    function updateCharCount() {
+      charCount.textContent = `${textarea.value.length} / 2000`;
+    }
+
+    textarea.addEventListener("input", updateCharCount);
+
+    exampleButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        textarea.value = btn.dataset.example || "";
+        updateCharCount();
+        textarea.focus();
+      });
+    });
+
+    function clearOutput() {
+      while (output.firstChild) {
+        output.removeChild(output.firstChild);
+      }
+    }
+
+    function showStatus(text, kind) {
+      clearOutput();
+      const box = document.createElement("div");
+      box.className = `status-box ${kind}`;
+      box.setAttribute("role", "status");
+      box.textContent = text;
+      output.appendChild(box);
+    }
+
+    function createSection(labelText, contentNode) {
+      const section = document.createElement("div");
+      section.className = "section";
+
+      const label = document.createElement("h3");
+      label.className = "section-label";
+      label.textContent = labelText;
+
+      section.appendChild(label);
+      section.appendChild(contentNode);
+      return section;
+    }
+
+    function createTextParagraph(text) {
+      const p = document.createElement("p");
+      p.textContent = text;
+      return p;
+    }
+
+    function createList(items, ordered, emptyText) {
+      if (!Array.isArray(items) || items.length === 0) {
+        return createTextParagraph(emptyText);
+      }
+      const list = document.createElement(ordered ? "ol" : "ul");
+      items.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.appendChild(li);
+      });
+      return list;
+    }
+
+    function renderReport(data) {
+      clearOutput();
+      const report = data.report;
+
+      const card = document.createElement("article");
+      card.className = "panel";
+
+      const header = document.createElement("div");
+      header.className = "card-header";
+
+      const title = document.createElement("h2");
+      title.className = "card-title";
+      title.textContent = report.title;
+
+      const severityBadge = document.createElement("span");
+      const severityValue = (report.severity || "unknown").toLowerCase();
+      severityBadge.className = `badge severity-${severityValue}`;
+      severityBadge.textContent = `Severity: ${severityValue}`;
+
+      header.appendChild(title);
+      header.appendChild(severityBadge);
+      card.appendChild(header);
+
+      card.appendChild(createSection("Environment", createTextParagraph(report.environment)));
+      card.appendChild(
+        createSection(
+          "Steps to Reproduce",
+          createList(report.steps_to_reproduce, true, "None provided.")
+        )
+      );
+      card.appendChild(createSection("Expected Result", createTextParagraph(report.expected_result)));
+      card.appendChild(createSection("Actual Result", createTextParagraph(report.actual_result)));
+      card.appendChild(
+        createSection(
+          "Missing Info",
+          createList(report.missing_info, false, "None.")
+        )
+      );
+
+      const teamRow = document.createElement("div");
+      teamRow.className = "team-row";
+
+      const teamBadge = document.createElement("span");
+      teamBadge.className = "badge team-badge";
+      teamBadge.textContent = data.team || "unclear";
+
+      const teamReason = document.createElement("span");
+      teamReason.textContent = data.team_reason || "";
+
+      teamRow.appendChild(teamBadge);
+      teamRow.appendChild(teamReason);
+      card.appendChild(createSection("Assigned Team", teamRow));
+
+      if (data.review_note) {
+        const note = document.createElement("div");
+        note.className = "review-note";
+        note.textContent = `Review note: ${data.review_note}`;
+        card.appendChild(note);
+      }
+
+      output.appendChild(card);
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      submitBtn.disabled = true;
+      showStatus(
+        "Analyzing... this makes up to three AI calls and can take 10 to 60 seconds.",
+        "info"
+      );
+
+      try {
+        const response = await fetch("/triage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ description: textarea.value }),
+        });
+
+        let data = {};
+        try {
+          data = await response.json();
+        } catch {
+          data = {};
+        }
+
+        if (!response.ok) {
+          const errorMessage =
+            typeof data.detail === "string"
+              ? data.detail
+              : "Something went wrong. Please try again.";
+          showStatus(errorMessage, "error");
+          return;
+        }
+
+        if (data.is_bug_report) {
+          renderReport(data);
+        } else {
+          showStatus(
+            data.message || "That doesn't look like a bug report.",
+            "info"
+          );
+        }
+      } catch {
+        showStatus("Could not reach the server. Please try again.", "error");
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

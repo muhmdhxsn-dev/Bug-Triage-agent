@@ -1,0 +1,7 @@
+# Keep secrets and local environment files out of version control
+.env
+.venv/
+venv/
+__pycache__/
+*.pyc
+reports.jsonl
