@@ -71,8 +71,8 @@ def build_model(name: str, timeout: int) -> ChatGoogleGenerativeAI:
         max_retries=1,
     )
 def structured_with_backup(schema):
-    primary = build_model("gemini-3.8-flash", 90).with_structured_output(schema)
-    backup = build_model("gemini-3.5-flash-lite", 60).with_structured_output(schema)
+    primary = build_model("gemini-3.5-flash-lite", 30).with_structured_output(schema)
+    backup = build_model("gemini-3.8-flash", 60).with_structured_output(schema)
     return primary.with_fallbacks([backup])
 
 structured_llm = structured_with_backup(BugReport)
