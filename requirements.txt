@@ -1,6 +1,6 @@
-langgraph
-langchain-google-genai
-pydantic
-python-dotenv
-fastapi
-uvicorn
+langgraph==1.2.24
+langchain-google-genai==4.5.3
+pydantic==2.14.4
+python-dotenv==1.2.4
+fastapi==0.165.0
+uvicorn==0.54.0
