@@ -1,3 +1,12 @@
+try:
+    import spaces # type: ignore
+
+    @spaces.GPU
+    def _zerogpu_startup_marker():  # never called, it only satisfies the startup check
+        return None
+except ImportError:
+    pass
+
 import logging
 import os
 import threading
