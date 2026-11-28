@@ -1,6 +1,5 @@
 try:
     import spaces # type: ignore
-
     @spaces.GPU
     def _zerogpu_startup_marker():  # never called, it only satisfies the startup check
         return None
@@ -122,4 +121,4 @@ with gr.Blocks(title="Bug Triage Agent") as demo:
 demo.queue(default_concurrency_limit=4)
 
 if __name__ == "__main__":
-    demo.launch()
+    demo.launch(ssr_mode=False)

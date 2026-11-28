@@ -135,14 +135,17 @@ def route_after_check(state: TriageState) -> str:
 
 TEAM_PROMPT = (
     "You route bug reports to the right team. Use only the information in the report. "
-    "frontend: anything the user sees or clicks, such as pages, buttons, layout, browser problems. "
-    "backend: server logic, APIs, slow responses, login or email sending. "
-    "database: missing, wrong or duplicated data, slow queries, data lost after saving. "
-    "Choose a team only if the report itself points to it, for example a browser, a page, "
-    "a server error or lost data. A crash with no screen, error message or other context "
-    "is 'unclear'. NEVER guess, and never mention causes the report does not state. "
+    "frontend: the report describes how a page or screen looks or behaves in the browser, "
+    "such as layout problems, blank screens, freezing pages or browser-specific issues. "
+    "backend: the report points to server logic, APIs, slow responses, login or email sending. "
+    "database: the report points to missing, wrong or duplicated data, slow queries, "
+    "or data lost after saving. "
+    "The mere fact that a user clicked a button or saved something is NOT evidence for any team. "
+    "A crash with no screen, error message or other context is 'unclear'. "
+    "If the missing info says the screen or context is unknown, choose 'unclear'. "
+    "NEVER guess, and never mention causes the report does not state. "
     "Your reason must only use facts that appear in the report."
-)   
+) 
 
 
 def assign_team(state: TriageState) -> dict:
@@ -152,7 +155,8 @@ def assign_team(state: TriageState) -> dict:
         f"Environment: {report.environment}\n"
         f"Steps: {report.steps_to_reproduce}\n"
         f"Expected: {report.expected_result}\n"
-        f"Actual: {report.actual_result}"
+        f"Actual: {report.actual_result}\n"
+        f"Missing info: {report.missing_info}"
     )
     result = team_llm.invoke([("system", TEAM_PROMPT), ("human", text)])
     return {"team": result.team, "team_reason": result.reason}
