@@ -1,0 +1,17 @@
+Title: Admin order export crashes with 500 error when order contains emoji in gift note
+
+Environment: Internal Admin Portal v2.14, Chrome 122 on Windows 11
+
+Steps to reproduce:
+1. Log into the internal Admin Portal and go to Reports > Quarterly Order Export.
+2. Select a date range that includes an order with an emoji in the customer gift_note field (e.g. order #88412).
+3. Click "Export Full CSV" (with all columns selected).
+
+Expected result:
+A CSV file downloads containing all selected orders for the date range.
+
+Actual result:
+The page returns HTTP 500 Internal Server Error and the export crashes without generating a file.
+
+Additional context:
+Only happens in the internal finance quarterly export tool when an order has non-ASCII emoji characters in the gift note. Finance can work around this by unchecking the "Gift Note" column before exporting. No customer-facing checkout flow is affected.

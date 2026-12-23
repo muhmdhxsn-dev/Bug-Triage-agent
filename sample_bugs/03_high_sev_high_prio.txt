@@ -1,0 +1,17 @@
+Title: Customer credit card charged twice when clicking Place Order during slow response
+
+Environment: Production web checkout, iOS 17 Safari and Windows 11 Chrome 122
+
+Steps to reproduce:
+1. Add an item to the cart and enter valid shipping and credit card details.
+2. Click "Place Order" once; the button remains enabled while the payment spinner runs for ~4 seconds.
+3. Click "Place Order" a second time before the confirmation screen loads.
+
+Expected result:
+The button disables after the first click and the customer is charged once for one order.
+
+Actual result:
+Two separate payment charges appear on the customer's card statement, while only one order record is created in the system.
+
+Additional context:
+Happening in live production checkout whenever a user taps twice on a slow connection. There is no user workaround, and support has already received multiple refund tickets today.

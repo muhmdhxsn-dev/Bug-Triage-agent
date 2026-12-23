@@ -13,7 +13,7 @@ It runs on a free Hugging Face Space, so the first visit after a quiet period ca
 ## Features
 
 - Checks whether the input is a software bug report and rejects greetings or general questions with a friendly message.
-- Extracts a structured report with title, steps to reproduce, expected and actual result, environment, severity, and a list of missing information.
+- Extracts a structured report with title, steps to reproduce, expected and actual result, environment, severity, priority, one-sentence reasons for both ratings, and a list of missing information.
 - Is instructed never to invent details. Anything the reporter did not say is listed as missing information instead.
 - Suggests a target team (`frontend`, `backend`, `database`, or `unclear`).
 - Flags `unclear` reports for human review instead of guessing.
@@ -54,22 +54,48 @@ On Windows 11, Chrome 120, I open the settings page, change my email, and click 
 Output from a real run:
 
 ```text
-Title: Settings page freezes and shows blank white screen after changing email
-Severity: medium
+Title: Settings page freezes and turns white after saving email change
+Severity: high (The entire settings page becomes unusable and shows a blank white screen upon saving.)
+Priority: unknown (There is no business context or user impact details provided in the report to determine urgency.)
 Environment: Windows 11, Chrome 120
 Steps to reproduce:
   1. Open the settings page
   2. Change email
   3. Click Save
-Expected result: A Saved message
-Actual result: The page freezes for 10 seconds and then shows a blank white screen
+Expected result: A Saved message.
+Actual result: The page freezes for 10 seconds and then shows a blank white screen.
 Missing info:
   - App version
   - Whether it happens every time
-  - Exact input used for the new email
-  - Any error message or console log
+  - Whether the email change is actually saved in the backend
+  - Console logs or error messages
 Suggested team: frontend
-Reason: The report describes a page freezing and showing a blank white screen in the browser.
+Reason: The report describes how the settings page freezes and shows a blank white screen in the browser.
+```
+
+## Severity vs Priority: Worked Examples
+
+Severity measures how badly a bug breaks the product (crashes, data loss, or wrong money amounts).
+Priority measures how soon it should be fixed based on who is affected, whether a workaround exists, and any deadline.
+
+Priority here is the agent's estimate from the bug text alone; on a real team, the product owner makes the final call.
+
+| Bug | Severity | Priority | Why |
+| --- | --- | --- | --- |
+| [Admin order export crashes with 500 error](sample_bugs/01_high_sev_low_prio.txt) | high (4/5), medium (1/5) | low (5/5) | A workaround exists where users can uncheck the Gift Note column before exporting, and it affects only the internal finance quarterly export tool. |
+| [Misspelled company name and wrong trust badge on payment page](sample_bugs/02_low_sev_high_prio.txt) | low (5/5) | urgent (5/5) | It must be fixed immediately because a major Black Friday campaign launches tomorrow morning and all checkout users will see the error. |
+| [Credit card charged twice on slow Place Order click](sample_bugs/03_high_sev_high_prio.txt) | high (4/5), critical (1/5) | urgent (5/5) | It is happening in live production with multiple support tickets already received today and no workaround. |
+| [Print Receipt tooltip clipped on 1280px Safari](sample_bugs/04_low_sev_low_prio.txt) | low (5/5) | low (5/5) | It only affects a specific viewport width in a single browser and has a minor visual impact with no deadline or data loss mentioned. |
+| [Promo code fails when pasted with trailing space](sample_bugs/05_ambiguous.txt) | medium (5/5) | high (5/5) | It affects shoppers copying codes from promotional emails leading to support contacts and cart abandonment. |
+
+The first two examples show why severity and priority are tracked separately. In the admin export bug, an internal reporting tool crashes with an HTTP 500 error—so severity is `high` in 4 of 5 runs (and `medium` in 1)—while finance can work around it by unchecking one column, keeping priority `low` in all 5 runs. In the payment page typo bug, checkout works normally so severity is `low` in all 5 runs, yet a misspelled company name and expired trust badge before a Black Friday launch makes priority `urgent` in all 5 runs.
+
+The fifth bug (trailing space in a promo code) is ambiguous because reasonable people can disagree on both ratings: users can easily delete the space as a workaround, yet support sees shoppers abandoning carts over it.
+
+These five bug reports are sample inputs written for demonstration. To rerun all of them through the agent locally (with `SAVE_REPORTS=false` inside the script so `reports.jsonl` is not modified):
+
+```powershell
+python run_samples.py
 ```
 
 ## What I Learned
@@ -79,6 +105,7 @@ Reason: The report describes a page freezing and showing a blank white screen in
 3. **Reliability needs fallbacks and fast defaults.** The main model kept returning 503 errors, so I wrapped every AI step with `with_fallbacks`. I put `gemini-3.5-flash-lite` (30s timeout) first and `gemini-3.8-flash` (60s timeout) as the backup, which cut a warm request on the live demo from about 100 seconds to about 16 seconds.
 4. **Testing non-deterministic output.** One passing run proves very little with an LLM. I wrote `eval_routing.py` to repeat each case, count passes, and separate wrong answers (`FAIL`) from API errors (`ERROR`).
 5. **Hosting rules change.** I originally planned to host on Render, which asked for a payment card, so I moved to Hugging Face Spaces. Because new free Hugging Face accounts only got ZeroGPU hardware for Gradio Spaces, `app.py` includes a small no-op `@spaces.GPU` function and uses `hf_space_requirements.txt`.
+6. **Written rules did not stop workarounds from lowering severity, but few-shot examples mostly did.** When `SYSTEM_PROMPT` only had a written rule saying workarounds must lower priority and not severity, the admin export crash (`01_high_sev_low_prio.txt`) still got `medium` severity on 5 of 5 runs because the model cited the workaround in `severity_reason`. Adding two short worked examples to `SYSTEM_PROMPT` (using separate scenarios not in `sample_bugs/`, so the sample bugs were not used for tuning) shifted Bug 1 to `high` severity in 4 of 5 runs and stabilized Bug 2 at `low` severity in all 5 runs, though 1 of 5 runs on Bug 1 still slipped to `medium` and 1 of 5 runs on Bug 3 shifted between `high` and `critical`.
 
 ## Testing
 
@@ -117,6 +144,9 @@ python eval_routing.py --runs 3 --pause 5
 - **Free-tier rate limits:** Google AI Studio free-tier limits are about 15 requests per minute and 500 per day on the primary model, and 5 requests per minute on the backup model. This limits how many people can use the demo at once.
 - **Cold starts and latency:** Measured with a stopwatch on the warm live demo, a rejected input takes about 5 seconds and a real bug report takes about 16 seconds. The first visit after a quiet period can be slower while the free Space wakes up.
 - **Daily request cap:** Both `api.py` and `app.py` enforce an in-memory daily limit via `MAX_REQUESTS_PER_DAY` (default `100` in code, set to `60` on the public demo).
+- **Severity and priority can vary between runs:** Because `gemini-3.5-flash-lite` ignores the `temperature` setting, borderline reports can receive different `severity` or `priority` ratings across runs.
+- **Priority depends only on what the reporter wrote:** The agent has no access to user analytics, traffic volume, or release schedules, so it marks priority `unknown` when the report omits business context.
+- **Single-team routing:** `TeamAssignment` only outputs one team label (`frontend`, `backend`, `database`, or `unclear`), so a bug that spans layers—such as a double-charge issue needing both a frontend button disable and backend idempotency—only gets one team label.
 
 ## Run It Locally
 
@@ -169,6 +199,8 @@ python eval_routing.py --runs 3 --pause 5
 | `static/index.html` | HTML frontend served by `api.py` |
 | `app.py` | Gradio interface deployed to Hugging Face Spaces |
 | `eval_routing.py` | Repeated routing test script with `--runs` and `--pause` options |
+| `run_samples.py` | Runs all sample bug reports in `sample_bugs/` locally without saving to `reports.jsonl` |
+| `sample_bugs/` | Five sample e-commerce checkout bug reports used in the README worked examples |
 | `eval_results.md` | Markdown summary table generated by `eval_routing.py` |
 | `requirements.txt` | Python dependencies for local CLI and FastAPI usage |
 | `hf_space_requirements.txt` | Minimal dependency list used on Hugging Face Spaces |

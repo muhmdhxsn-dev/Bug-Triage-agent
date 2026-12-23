@@ -28,6 +28,18 @@ class BugReport(BaseModel):
     severity: Literal["low", "medium", "high", "critical", "unknown"] = Field(
         description="Estimated severity based only on the provided details."
     )
+    priority: Literal["low", "medium", "high", "urgent", "unknown"] = Field(
+        default="unknown",
+        description="Estimated priority based only on the provided details, or 'unknown' if there is not enough context to judge.",
+    )
+    severity_reason: str = Field(
+        default="",
+        description="One sentence explaining the severity rating.",
+    )
+    priority_reason: str = Field(
+        default="",
+        description="One sentence explaining the priority rating.",
+    )
     missing_info: list[str] = Field(
         description="Details the reporter did not provide (e.g., steps, OS, expected behavior)."
     )
@@ -85,13 +97,20 @@ SYSTEM_PROMPT = (
     "NEVER invent, guess, or assume details that are not in the description. "
     "If any important detail (such as steps to reproduce, expected result, "
     "actual result, environment/OS, or version) is not provided, do not make "
-    "it up—list what is missing in `missing_info` instead."
+    "it up—list what is missing in `missing_info` instead. "
     "Even when the description is detailed, still list anything a developer would "
     "need that is not stated, such as app version, whether it happens every time, "
     "the exact input used, and any error message or console log. Only leave "
-    "`missing_info` empty if nothing useful is absent."
-    " For severity, a crash or data loss is high even if details are missing. "
-    "Use 'unknown' only when the text is too vague to judge."
+    "`missing_info` empty if nothing useful is absent. "
+    "Reason about `severity` and `priority` separately—they can disagree. "
+    "Severity is based on what the bug does when it happens (a crash, data loss, or a wrong money amount is high; use 'unknown' only when the text is too vague to judge). "
+    "A workaround or a small number of affected users must lower priority only, never severity. "
+    "Priority is how soon it should be fixed, based on how many users are affected, whether a workaround exists, and any time pressure mentioned in the report (such as a launch or deadline). "
+    "Do not invent business context that the report does not mention; if you cannot judge priority from the text alone, set `priority` to 'unknown'. "
+    "Write one clear sentence for `severity_reason` and one clear sentence for `priority_reason`.\n"
+    "Examples:\n"
+    "- A mobile app crashes when a user taps Share on an old Android version; only about 2% of users are on that version and they can copy the link manually -> severity: high (it crashes), priority: low (few users, workaround exists).\n"
+    "- A button label says \"Submt\" instead of \"Submit\" on the signup page and the marketing launch is tomorrow -> severity: low (cosmetic), priority: urgent (launch deadline)."
 )
 
 
@@ -223,7 +242,8 @@ def print_report(report: BugReport) -> None:
     """Print the structured BugReport in a clean, readable format."""
     print("\n=== Triage Bug Report ===")
     print(f"Title:    {report.title}")
-    print(f"Severity: {report.severity}")
+    print(f"Severity: {report.severity} ({report.severity_reason})")
+    print(f"Priority: {report.priority} ({report.priority_reason})")
     print(f"Environment: {report.environment}")
 
     print("\nSteps to Reproduce:")

@@ -1,0 +1,16 @@
+Title: Print Receipt button tooltip slightly clipped on 1280px Safari window
+
+Environment: Production web checkout, macOS Sonoma, Safari 17.3 at 1280x800 resolution
+
+Steps to reproduce:
+1. Complete a test order to reach the Order Confirmation page.
+2. Hover the mouse over the "Print Receipt" button in the top-right corner of the summary card.
+
+Expected result:
+The tooltip "Download or print a copy of your receipt" is fully visible without clipping.
+
+Actual result:
+The last two letters ("pt") of "receipt" are cut off by the card's right border.
+
+Additional context:
+Clicking the button still opens the print dialog normally. Only occurs on hover at ~1280px viewport width; wider and mobile viewports render cleanly.

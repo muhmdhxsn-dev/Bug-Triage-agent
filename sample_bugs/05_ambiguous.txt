@@ -1,0 +1,17 @@
+Title: Promo code fails with "Invalid code" when pasted with a trailing space
+
+Environment: Web checkout, Chrome 122 on Windows 11
+
+Steps to reproduce:
+1. Add an item to the cart and go to Checkout.
+2. Copy a valid promo code such as "SAVE20" with a trailing space ("SAVE20 ") and paste it into the Promo Code box.
+3. Click "Apply".
+
+Expected result:
+Leading and trailing whitespace is trimmed automatically and the 20% discount is applied.
+
+Actual result:
+The form displays "Invalid promo code" and does not apply the discount.
+
+Additional context:
+Users who manually delete the trailing space can apply the code normally. However, customer support notes that shoppers often copy codes from promotional emails with an extra space and abandon their cart or contact support when the code is rejected.

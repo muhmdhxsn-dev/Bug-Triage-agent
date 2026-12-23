@@ -1,0 +1,17 @@
+Title: Misspelled company name and wrong trust badge on checkout payment page
+
+Environment: Production web checkout, Chrome 122 and Safari 17
+
+Steps to reproduce:
+1. Add any item to the cart and proceed to Checkout.
+2. Continue to Step 3 (Payment).
+3. Scroll to the footer below the "Pay Now" button.
+
+Expected result:
+The footer displays the correct company name ("Northstar Goods Inc.") and the current 2026 PCI-DSS verified badge.
+
+Actual result:
+The footer reads "Nortstar Goods Inc." (missing 'h') and shows an expired 2022 partner logo.
+
+Additional context:
+Payment processing and order placement work normally. However, our major Black Friday campaign launches tomorrow morning at 8:00 AM, and legal/marketing flagged that every checkout user will see the typo and outdated badge at launch.
